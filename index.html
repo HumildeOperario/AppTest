@@ -1,0 +1,284 @@
+<!-- templates/index.html -->
+{% extends "base.html" %}
+
+{% block title %}Nuevo Registro - Control de Producción{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto" x-data="productionForm()">
+    <div class="bg-white rounded-lg shadow p-6">
+        <h2 class="text-2xl font-bold mb-6">Nuevo Registro de Producción</h2>
+
+        <div id="message" class="hidden mb-4 p-4 rounded"></div>
+
+        <form id="productionForm" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- ID -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">ID *</label>
+                <input type="text" name="id" x-model="formData.id"
+                       class="w-full px-3 py-2 border rounded-lg bg-gray-100 font-mono text-sm"
+                       readonly>
+            </div>
+
+            <!-- Línea de Producción -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Línea de Producción *</label>
+                <select name="linea" x-model="formData.linea" @change="lineChanged()"
+                        class="w-full px-3 py-2 border rounded-lg" required>
+                    <option value="">Seleccionar línea</option>
+                    {% for line in config.lines %}
+                    <option value="{{ line }}">{{ line }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Producto -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Producto *</label>
+                <select name="producto" x-model="formData.producto" @change="productChanged()"
+                        class="w-full px-3 py-2 border rounded-lg"
+                        :disabled="!formData.linea" required>
+                    <option value="">Seleccionar producto</option>
+                    <template x-for="product in availableProducts" :key="product">
+                        <option :value="product" x-text="product"></option>
+                    </template>
+                </select>
+            </div>
+
+            <!-- Tamaño -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Tamaño *</label>
+                <select name="tamaño" x-model="formData.tamaño"
+                        class="w-full px-3 py-2 border rounded-lg" required>
+                    <option value="">Seleccionar tamaño</option>
+                    {% for size in config.sizes %}
+                    <option value="{{ size }}">{{ size }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Tipo -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Tipo *</label>
+                <select name="tipo" x-model="formData.tipo"
+                        class="w-full px-3 py-2 border rounded-lg"
+                        :disabled="!formData.producto" required>
+                    <option value="">Seleccionar tipo</option>
+                    <template x-for="type in availableTypes" :key="type">
+                        <option :value="type" x-text="type"></option>
+                    </template>
+                </select>
+            </div>
+
+            <!-- Fecha -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Fecha *</label>
+                <input type="date" x-model="formData.fechaInput" @change="dateChanged()"
+                       class="w-full px-3 py-2 border rounded-lg" required>
+                <input type="hidden" name="fecha" x-model="formData.fecha">
+            </div>
+
+            <!-- Hora -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Hora *</label>
+                <input type="time" name="hora" x-model="formData.hora"
+                       class="w-full px-3 py-2 border rounded-lg" required>
+            </div>
+
+            <!-- Campos condicionales -->
+            <template x-if="requiredFields.includes('volumen')">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Volumen *</label>
+                    <input type="number" step="0.01" name="volumen" x-model="formData.volumen"
+                           class="w-full px-3 py-2 border rounded-lg" required>
+                </div>
+            </template>
+
+            <template x-if="requiredFields.includes('brix')">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Brix *</label>
+                    <input type="number" step="0.01" name="brix" x-model="formData.brix"
+                           class="w-full px-3 py-2 border rounded-lg" required>
+                </div>
+            </template>
+
+            <template x-if="requiredFields.includes('acidez')">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Acidez *</label>
+                    <input type="number" step="0.01" name="acidez" x-model="formData.acidez"
+                           class="w-full px-3 py-2 border rounded-lg" required>
+                </div>
+            </template>
+
+            <template x-if="requiredFields.includes('ozono')">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Ozono *</label>
+                    <input type="number" step="0.01" name="ozono" x-model="formData.ozono"
+                           class="w-full px-3 py-2 border rounded-lg" required>
+                </div>
+            </template>
+
+            <!-- Vencimiento -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Vencimiento</label>
+                <input type="text" x-model="formData.vencimiento"
+                       class="w-full px-3 py-2 border rounded-lg bg-gray-100" readonly>
+            </div>
+        </form>
+
+        <div class="mt-6 flex gap-4">
+            <button @click="saveRecord()"
+                    class="px-6 py-3 bg-blue-500 text-white rounded-lg hover:bg-blue-600 font-medium">
+                💾 Guardar Registro
+            </button>
+
+            <button @click="generateQR()" x-show="formData.producto"
+                    class="px-6 py-3 bg-green-500 text-white rounded-lg hover:bg-green-600 font-medium">
+                📱 Generar QR para Impresión
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+function productionForm() {
+    return {
+        formData: {
+            id: '{{ new_id }}',
+            linea: '',
+            producto: '',
+            tamaño: '',
+            tipo: '',
+            fechaInput: '',
+            fecha: '',
+            hora: '',
+            volumen: '',
+            brix: '',
+            acidez: '',
+            ozono: '',
+            vencimiento: ''
+        },
+        availableProducts: [],
+        availableTypes: [],
+        requiredFields: [],
+
+        async lineChanged() {
+            this.formData.producto = '';
+            this.formData.tipo = '';
+            this.availableTypes = [];
+            this.requiredFields = [];
+
+            if (this.formData.linea) {
+                const response = await fetch(`/api/products/${this.formData.linea}`);
+                this.availableProducts = await response.json();
+            } else {
+                this.availableProducts = [];
+            }
+        },
+
+        async productChanged() {
+            this.formData.tipo = '';
+            this.availableTypes = [];
+
+            if (this.formData.producto) {
+                const [typesResponse, fieldsResponse] = await Promise.all([
+                    fetch(`/api/types/${this.formData.producto}`),
+                    fetch(`/api/required_fields/${this.formData.producto}`)
+                ]);
+
+                this.availableTypes = await typesResponse.json();
+                this.requiredFields = await fieldsResponse.json();
+
+                this.calculateExpiration();
+            } else {
+                this.requiredFields = [];
+            }
+        },
+
+        dateChanged() {
+            if (this.formData.fechaInput) {
+                const [year, month, day] = this.formData.fechaInput.split('-');
+                this.formData.fecha = `${day}/${month}/${year}`;
+                this.calculateExpiration();
+            }
+        },
+
+        async calculateExpiration() {
+            if (this.formData.producto && this.formData.fecha) {
+                const response = await fetch(`/api/expiration?product=${this.formData.producto}&date=${this.formData.fecha}`);
+                const data = await response.json();
+                this.formData.vencimiento = data.expiration || '';
+            }
+        },
+
+        async saveRecord() {
+            const formElement = document.getElementById('productionForm');
+            const formData = new FormData(formElement);
+
+            try {
+                const response = await fetch('/save', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    this.showMessage('✅ Registro guardado correctamente', 'success');
+                    this.resetForm();
+                } else {
+                    this.showMessage('❌ ' + result.error, 'error');
+                }
+            } catch (error) {
+                this.showMessage('❌ Error al guardar: ' + error.message, 'error');
+            }
+        },
+
+        generateQR() {
+            if (this.formData.id) {
+                const url = `/qr/${this.formData.id}`;
+                window.open(url, '_blank');
+            }
+        },
+
+        showMessage(text, type) {
+            const messageEl = document.getElementById('message');
+            messageEl.textContent = text;
+            messageEl.className = `mb-4 p-4 rounded ${type === 'success' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`;
+            messageEl.classList.remove('hidden');
+
+            setTimeout(() => {
+                messageEl.classList.add('hidden');
+            }, 3000);
+        },
+
+        resetForm() {
+            // Generar nuevo ID
+            const now = new Date();
+            const dateStr = now.toISOString().slice(0,10).replace(/-/g,'');
+            const timeStr = now.toTimeString().slice(0,5).replace(':','');
+            const randomStr = Math.random().toString(36).substring(2,5).toUpperCase();
+
+            this.formData = {
+                id: `${dateStr}${timeStr}${randomStr}`,
+                linea: '',
+                producto: '',
+                tamaño: '',
+                tipo: '',
+                fechaInput: '',
+                fecha: '',
+                hora: '',
+                volumen: '',
+                brix: '',
+                acidez: '',
+                ozono: '',
+                vencimiento: ''
+            };
+
+            this.availableProducts = [];
+            this.availableTypes = [];
+            this.requiredFields = [];
+        }
+    }
+}
+</script>
+{% endblock %}

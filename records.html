@@ -1,0 +1,85 @@
+<!-- templates/records.html -->
+{% extends "base.html" %}
+
+{% block title %}Consultar Registros - Control de Producción{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto">
+    <div class="mb-6">
+        <h2 class="text-2xl font-bold mb-4">Consultar Registros</h2>
+
+        <!-- Filtros -->
+        <form method="GET" class="bg-white p-4 rounded-lg shadow mb-6">
+            <div class="flex gap-4">
+                <div class="flex-1">
+                    <input type="text" name="search" value="{{ search }}"
+                           placeholder="Buscar en todos los campos..."
+                           class="w-full px-3 py-2 border rounded-lg">
+                </div>
+                <select name="line" class="px-3 py-2 border rounded-lg">
+                    <option value="">Todas las líneas</option>
+                    {% for line in config.lines %}
+                    <option value="{{ line }}" {% if line == line_filter %}selected{% endif %}>
+                        Línea {{ line }}
+                    </option>
+                    {% endfor %}
+                </select>
+                <button type="submit" class="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600">
+                    🔍 Buscar
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Tabla de registros -->
+    <div class="bg-white rounded-lg shadow overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="min-w-full">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-4 py-2 text-left">ID</th>
+                        <th class="px-4 py-2 text-left">Línea</th>
+                        <th class="px-4 py-2 text-left">Producto</th>
+                        <th class="px-4 py-2 text-left">Tipo</th>
+                        <th class="px-4 py-2 text-left">Fecha</th>
+                        <th class="px-4 py-2 text-left">Vencimiento</th>
+                        <th class="px-4 py-2 text-left">QR</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for record in records %}
+                    <tr class="border-t">
+                        <td class="px-4 py-2 font-mono text-sm">{{ record.id }}</td>
+                        <td class="px-4 py-2">{{ record.linea }}</td>
+                        <td class="px-4 py-2">{{ record.producto }}</td>
+                        <td class="px-4 py-2">{{ record.tipo }}</td>
+                        <td class="px-4 py-2">{{ record.fecha }}</td>
+                        <td class="px-4 py-2">{{ record.vencimiento }}</td>
+                        <td class="px-4 py-2">
+                            <a href="/qr/{{ record.id }}" target="_blank"
+                               class="bg-green-500 text-white px-3 py-1 rounded text-sm hover:bg-green-600">
+                                📱 QR
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            {% if not records %}
+            <div class="text-center py-8 text-gray-500">
+                {% if search or line_filter %}
+                    No se encontraron registros con los filtros aplicados
+                {% else %}
+                    No hay registros guardados aún
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="mt-4 text-sm text-gray-600">
+        Total de registros: {{ records|length }}
+    </div>
+</div>
+{% endblock %}

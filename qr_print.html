@@ -1,0 +1,76 @@
+<!-- templates/qr_print.html -->
+{% extends "base.html" %}
+
+{% block title %}Etiqueta QR - {{ record.id }}{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto">
+    <div class="bg-white p-8 rounded-lg shadow text-center">
+        <h2 class="text-2xl font-bold mb-6">Etiqueta de Producción</h2>
+
+        <div class="border-2 border-gray-300 p-6 rounded-lg mb-6 print-area">
+            <div class="mb-4">
+                <h3 class="text-lg font-bold">ID: {{ record.id }}</h3>
+            </div>
+
+            <div class="mb-4">
+                <img src="data:image/png;base64,{{ qr_code }}"
+                     alt="QR Code"
+                     class="mx-auto"
+                     style="width: 200px; height: 200px;">
+            </div>
+
+            <div class="text-sm space-y-1">
+                <p><strong>{{ record.producto }}</strong> - {{ record.tipo }}</p>
+                <p>Línea: {{ record.linea }} | Tamaño: {{ record.tamaño }}</p>
+                <p>Producido: {{ record.fecha }} {{ record.hora }}</p>
+                <p>Vence: {{ record.vencimiento }}</p>
+                {% if record.volumen %}
+                <p>Volumen: {{ record.volumen }}</p>
+                {% endif %}
+                {% if record.brix %}
+                <p>Brix: {{ record.brix }}</p>
+                {% endif %}
+                {% if record.acidez %}
+                <p>Acidez: {{ record.acidez }}</p>
+                {% endif %}
+                {% if record.ozono %}
+                <p>Ozono: {{ record.ozono }}</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="flex gap-4 justify-center no-print">
+            <button onclick="window.print()"
+                    class="px-6 py-3 bg-blue-500 text-white rounded-lg hover:bg-blue-600">
+                🖨️ Imprimir Etiqueta
+            </button>
+            <button onclick="window.close()"
+                    class="px-6 py-3 bg-gray-500 text-white rounded-lg hover:bg-gray-600">
+                ✖️ Cerrar
+            </button>
+        </div>
+    </div>
+</div>
+
+<style>
+@media print {
+    .no-print {
+        display: none !important;
+    }
+
+    .print-area {
+        border: 2px solid #000 !important;
+        page-break-inside: avoid;
+    }
+
+    body {
+        background: white !important;
+    }
+
+    nav {
+        display: none !important;
+    }
+}
+</style>
+{% endblock %}
